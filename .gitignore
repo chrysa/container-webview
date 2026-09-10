@@ -33,3 +33,7 @@ Thumbs.db
 secrets/
 .claude/settings.local.json
 CLAUDE.local.md
+# graphify artifacts (keep architecture diagram only)
+graphify-out/*
+!graphify-out/architecture.json
+!graphify-out/architecture.html
