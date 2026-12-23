@@ -1,11 +1,14 @@
 from fastapi import FastAPI
+from fastapi import Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.constants import API_V1_PREFIX
+from app.constants import ERR_DOCKER_UNAVAILABLE
 from app.constants import OAUTH2_TOKEN_URL
 from app.routers import alerts
 from app.routers import auth
@@ -14,6 +17,7 @@ from app.routers import logs
 from app.routers import metrics
 from app.routers import projects
 from app.routers import topology
+from app.services.docker_client import DockerUnavailableError
 
 
 _V1_PROJECTS = f"{API_V1_PREFIX}/projects"
@@ -97,6 +101,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(DockerUnavailableError)
+def docker_unavailable_handler(_request: Request, _exc: DockerUnavailableError) -> JSONResponse:
+    """Answer 503 so clients never mistake an unknown Docker state for an empty one."""
+    return JSONResponse(status_code=503, content={"detail": ERR_DOCKER_UNAVAILABLE})
+
 
 app.include_router(auth.router, prefix=f"{API_V1_PREFIX}/auth", tags=["auth"])
 app.include_router(projects.router, prefix=_V1_PROJECTS, tags=["projects"])

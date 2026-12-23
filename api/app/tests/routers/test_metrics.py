@@ -1,3 +1,5 @@
+import docker.errors
+
 from app.services.metrics_service import ServiceMetrics
 
 
@@ -65,3 +67,21 @@ class TestGetMetrics:
             response = await client.get("/api/v1/projects/my-project/metrics")
 
         assert response.status_code == 401, f"Expected 401 but got {response.status_code=}"
+
+    async def test_returns_503_when_docker_is_unavailable(self, api_client, auth_headers, mocker):
+        """Return 503 when Docker cannot be reached.
+
+        Given: The project exists but Docker daemon is not reachable
+        When: GET /api/projects/my-project/metrics with valid auth
+        Then: Should return 503 with an explicit detail
+        """
+        mocker.patch("app.routers.metrics.project_manager.load", return_value=mocker.MagicMock())
+        mocker.patch(
+            "app.services.metrics_service.docker_client.client",
+            side_effect=docker.errors.DockerException("Docker down"),
+        )
+        async with api_client() as client:
+            response = await client.get("/api/v1/projects/my-project/metrics", headers=auth_headers())
+
+        assert response.status_code == 503, f"Expected 503 but got {response.status_code=}"
+        assert response.json() == {"detail": "Docker is unavailable"}, f"Unexpected body {response.json()=}"

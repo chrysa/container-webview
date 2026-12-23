@@ -5,7 +5,6 @@ from datetime import datetime
 import logging
 import typing
 
-import docker.errors
 from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
@@ -15,6 +14,8 @@ from app.constants import ContainerState
 from app.constants import DockerComposeLabel
 from app.constants import HealthState
 from app.models.hateoas import AlertLinks
+from app.services.docker_client import DOCKER_CONNECTION_ERRORS
+from app.services.docker_client import DockerUnavailableError
 from app.services.docker_client import docker_client
 
 
@@ -103,12 +104,15 @@ class AlertsService:
         return alerts
 
     def get_all(self) -> list[Alert]:
-        """Return all alerts across every running container."""
+        """Return all alerts across every running container.
+
+        Raises DockerUnavailableError when Docker cannot be queried: an empty list means "no alert".
+        """
         try:
             containers = docker_client.client().containers.list(all=True)
-        except docker.errors.DockerException as docker_exc:
+        except DOCKER_CONNECTION_ERRORS as docker_exc:
             _logger.warning("Docker unavailable — cannot fetch alerts: %s", docker_exc)
-            return []
+            raise DockerUnavailableError from docker_exc
         result: list[Alert] = []
         for container in containers:
             result.extend(self._alerts_for_container(container))

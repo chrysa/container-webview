@@ -1,4 +1,5 @@
 import docker.errors
+import pytest
 
 from app.constants import AlertLevel
 from app.constants import ContainerState
@@ -6,6 +7,7 @@ from app.constants import DockerComposeLabel
 from app.constants import HealthState
 from app.services.alerts_service import Alert
 from app.services.alerts_service import AlertsService
+from app.services.docker_client import DockerUnavailableError
 
 
 class TestAlertsService:
@@ -177,21 +179,22 @@ class TestAlertsService:
             assert len(result) == 1, f"Expected 1 alert but got {len(result)=}"
             assert result[0].project == "proj1", f"Expected proj1 but got {result[0].project=}"
 
-        def test_returns_empty_list_on_docker_exception(self, mocker):
-            """Return empty list when Docker is unavailable.
+        @pytest.mark.parametrize(
+            "docker_error", [docker.errors.DockerException("Docker down"), ConnectionError("lost")]
+        )
+        def test_raises_when_docker_is_unavailable(self, mocker, docker_error):
+            """Raise DockerUnavailableError instead of claiming there is no alert.
 
-            Given: Docker daemon is not reachable (raises DockerException)
+            Given: Docker daemon is not reachable
             When: Calling get_all()
-            Then: Should return an empty list without raising
+            Then: Should raise DockerUnavailableError
             """
             mock_client = mocker.MagicMock()
-            mock_client.containers.list.side_effect = docker.errors.DockerException("Docker down")
+            mock_client.containers.list.side_effect = docker_error
             mocker.patch("app.services.alerts_service.docker_client.client", return_value=mock_client)
 
-            service = AlertsService()
-            result = service.get_all()
-
-            assert result == [], f"Expected empty list but got {result=}"
+            with pytest.raises(DockerUnavailableError):
+                AlertsService().get_all()
 
     class TestGetForProject:
         """Tests for get_for_project()."""
