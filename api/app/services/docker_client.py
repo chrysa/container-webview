@@ -3,6 +3,7 @@ from __future__ import annotations
 import typing
 
 import docker
+import docker.errors
 
 from app.constants import ContainerState
 from app.constants import DockerComposeLabel
@@ -10,6 +11,14 @@ from app.constants import DockerComposeLabel
 
 if typing.TYPE_CHECKING:
     from docker.models.containers import Container
+
+
+# Docker SDK errors, plus OSError: requests' connection errors and timeouts reach us unwrapped.
+DOCKER_CONNECTION_ERRORS: tuple[type[Exception], ...] = (docker.errors.DockerException, OSError)
+
+
+class DockerUnavailableError(Exception):
+    """Raised when the Docker daemon cannot be queried, so its state is unknown."""
 
 
 class DockerClientService:

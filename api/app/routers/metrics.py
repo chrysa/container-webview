@@ -6,6 +6,7 @@ from fastapi import HTTPException
 
 from app.constants import API_V1_PREFIX
 from app.constants import ERR_PROJECT_NOT_FOUND
+from app.constants import RESPONSES_DOCKER_UNAVAILABLE
 from app.constants import RESPONSES_NOT_FOUND
 from app.models.hateoas import HateoasLink
 from app.models.hateoas import MetricsLinks
@@ -27,7 +28,11 @@ def _add_metrics_links(metrics: ServiceMetrics, project_id: str) -> ServiceMetri
     return metrics
 
 
-@router.get("/{project_id}/metrics", response_model=list[ServiceMetrics], responses=RESPONSES_NOT_FOUND)
+@router.get(
+    "/{project_id}/metrics",
+    response_model=list[ServiceMetrics],
+    responses=RESPONSES_NOT_FOUND | RESPONSES_DOCKER_UNAVAILABLE,
+)
 def get_metrics(
     project_id: str,
     _: Annotated[dict, Depends(security.get_current_user)],
