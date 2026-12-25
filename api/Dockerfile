@@ -26,16 +26,27 @@ RUN apt-get update \
 
 FROM base AS builder
 
+# uv native: dependencies come from the committed uv.lock (UV-STANDARD). They go
+# into the system interpreter (UV_PROJECT_ENVIRONMENT) so the production stage
+# keeps copying site-packages; uv itself lives in /bin and is not copied there.
+COPY --from=ghcr.io/astral-sh/uv:0.13.15-python3.14-trixie-slim /usr/local/bin/uv /bin/uv
+
+ENV UV_PROJECT_ENVIRONMENT=/usr/local \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1
+
 # Build-time deps for python-ldap (compiled from source)
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libldap2-dev libsasl2-dev gcc \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml .
+COPY pyproject.toml uv.lock ./
 
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir .
+# Dependencies only: the app/ package is copied by each stage that needs it.
+# --inexact keeps what the base interpreter already ships.
+RUN uv lock --check \
+    && uv sync --locked --inexact --no-install-project
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 3 — production : minimal image (no build tools, non-root)
@@ -80,8 +91,8 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload
 
 FROM builder AS test
 
-RUN pip install --no-cache-dir ".[dev]"
+RUN uv sync --locked --inexact --no-install-project --extra dev
 
 COPY . .
 
-CMD ["python", "-m", "pytest", "--cov=app", "--cov-report=term-missing", "--cov-report=xml"]
+CMD ["uv", "run", "--locked", "--no-sync", "python", "-m", "pytest", "--cov=app", "--cov-report=term-missing", "--cov-report=xml"]

@@ -147,6 +147,7 @@ AGENTS.md
 CHANGELOG.md
 CLAUDE.md
 CONTRIBUTING.md
+DESIGN.md
 Dockerfile
 GitVersion.yml
 LICENSE
