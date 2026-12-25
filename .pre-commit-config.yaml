@@ -4,7 +4,7 @@ fail_fast: false
 minimum_pre_commit_version: 4.1.0
 repos:
 - repo: https://github.com/pre-commit/pre-commit-hooks
-  rev: cc3b3aa750dede728c7b218135ccb7d4fe36a59f
+  rev: 35c2281147434253595ecfbb0f5dc1f349bf5744
   hooks:
   - id: trailing-whitespace
   - id: end-of-file-fixer
@@ -23,7 +23,7 @@ repos:
     - main
     id: no-commit-to-branch
 - repo: https://github.com/chrysa/pre-commit-tools
-  rev: v0.2.0-253
+  rev: v0.2.0-254
   hooks:
   - id: console-debug-detection
   - id: console-log-detection
@@ -32,7 +32,7 @@ repos:
   - id: no-console-warn
   - id: ts-unreachable-code
     additional_dependencies:
-    - tree-sitter>=0.26.1
+    - tree-sitter>=0.27.0
     - tree-sitter-typescript>=0.23.2
   - id: import-no-relative-parent
   - id: format-dockerfiles
@@ -94,13 +94,13 @@ repos:
     stages:
     - manual
 - repo: https://github.com/hadolint/hadolint.git
-  rev: v2.15.1
+  rev: v2.16.1
   hooks:
   - id: hadolint-docker
     args:
     - --config=./config-tools/.hadolint.yaml
 - repo: https://github.com/pre-commit/mirrors-eslint
-  rev: v10.15.0
+  rev: v10.17.0
   hooks:
   - id: eslint
     files: \.(js|ts|tsx|jsx)$
@@ -108,7 +108,7 @@ repos:
     - --config
     - code/.eslintrc.cjs
     additional_dependencies:
-    - eslint@10.15.0
+    - eslint@10.17.0
     - typescript
     - '@typescript-eslint/eslint-plugin'
     - '@typescript-eslint/parser'
