@@ -103,12 +103,15 @@ repos:
   rev: v10.15.0
   hooks:
   - id: eslint
-    files: \.(js|ts|tsx|jsx)$
+    # Frontend only: .claude/workflows/*.js are agent scripts with top-level return.
+    files: ^code/.*\.(js|ts|tsx|jsx)$
+    types: [file]
     args:
     - --config
-    - code/.eslintrc.cjs
+    - code/eslint.config.cjs
     additional_dependencies:
     - eslint@10.15.0
+    - '@eslint/js'
     - typescript
     - '@typescript-eslint/eslint-plugin'
     - '@typescript-eslint/parser'

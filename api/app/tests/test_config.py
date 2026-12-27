@@ -1,4 +1,5 @@
 import secrets
+import typing
 
 import pytest
 
@@ -9,14 +10,14 @@ from app.config import Settings
 
 def _settings(**kwargs) -> Settings:
     """Build Settings with explicit values so the host environment cannot leak in."""
-    defaults = {
+    defaults: dict[str, typing.Any] = {
         "secret_key": INSECURE_SECRET_KEY,
         "ldap_server": "",
         "admin_password": "",
         "admin_password_hash": "",
     }
     defaults.update(kwargs)
-    return Settings(_env_file=None, **defaults)
+    return Settings(_env_file=None, **defaults)  # type: ignore[call-arg]
 
 
 class TestSettingsGuard:
