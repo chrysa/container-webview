@@ -1,5 +1,6 @@
 // @ts-check
 // Flat config, required by ESLint 10 (pre-commit hook) and supported by ESLint 8.57 (npm run lint).
+// @eslint/js ships with ESLint 8; add it to package.json when moving to ESLint 10.
 // CommonJS on purpose: pre-commit exposes its packages through NODE_PATH, which ES modules ignore.
 const js = require("@eslint/js");
 const tsPlugin = require("@typescript-eslint/eslint-plugin");

@@ -1,5 +1,4 @@
 import secrets
-import typing
 
 import pytest
 
@@ -10,7 +9,7 @@ from app.config import Settings
 
 def _settings(**kwargs) -> Settings:
     """Build Settings with explicit values so the host environment cannot leak in."""
-    defaults: dict[str, typing.Any] = {
+    defaults: dict = {
         "secret_key": INSECURE_SECRET_KEY,
         "ldap_server": "",
         "admin_password": "",
