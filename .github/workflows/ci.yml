@@ -89,35 +89,28 @@ jobs:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-            - name: Setup Python
-              uses: chrysa/github-actions/python-setup@v1.11.1
+            - name: Setup uv
+              uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
               with:
+                  version: '0.13.15'
                   python-version: '3.12'
 
             - name: Install system deps for python-ldap
               run: sudo apt-get update && sudo apt-get install -y libldap2-dev libsasl2-dev
 
-            - name: Install project
-              uses: chrysa/github-actions/install-project@v1.11.1
-              with:
-                  extras: 'dev'
-                  working-directory: api
+            - name: Install project (locked)
+              working-directory: api
+              run: |
+                  uv lock --check
+                  uv sync --locked --extra dev
 
             - name: Ruff check
-              uses: chrysa/github-actions/ruff-check@v1.11.1
-              with:
-                  python-version: '3.12'
-                  latest-python: '3.12'
-                  config: api/pyproject.toml
-                  sources: api/app
+              working-directory: api
+              run: uv run --locked --no-sync ruff check app
 
             - name: Mypy check
-              uses: chrysa/github-actions/mypy-check@v1.11.1
-              with:
-                  python-version: '3.12'
-                  latest-python: '3.12'
-                  config-file: api/pyproject.toml
-                  sources: api/app
+              working-directory: api
+              run: uv run --locked --no-sync mypy app
 
     # ── 4. Backend — tests ─────────────────────────────────────────────────
     backend-tests:
