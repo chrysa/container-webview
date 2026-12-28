@@ -13,10 +13,8 @@ components/
 │   ├── AppHeader.tsx       # Barre de navigation (nom utilisateur, déconnexion)
 │   ├── ProtectedRoute.tsx  # Redirige vers /login si non authentifié
 │   └── PublicRoute.tsx     # Redirige vers / si déjà authentifié
-├── loaders/
-│   └── GlobalLoader.tsx    # Overlay de chargement plein écran (Suspense fallback)
 └── ui/
-    └── index.ts            # Exports : LoadingSpinner, ErrorAlert, GlobalLoader
+    └── index.tsx           # Loading, ReadState (échec avec « Réessayer », ou âge des valeurs)
 ```
 
 ## Conventions

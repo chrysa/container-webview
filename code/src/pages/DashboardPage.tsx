@@ -1,61 +1,82 @@
-import { useQuery } from '@tanstack/react-query'
-import { ProjectCard } from '@/features/projects/ProjectCard'
-import { AlertsPanel } from '@/features/alerts/AlertsPanel'
-import { LoadingSpinner, ErrorAlert } from '@/components/ui'
-import { projectService } from '@/api/docker/projectService'
+import { useSearchParams } from 'react-router-dom'
 import { alertsService } from '@/api/docker/alertsService'
+import { projectService } from '@/api/docker/projectService'
+import { ReadState } from '@/components/ui'
+import { AlertList } from '@/features/alerts/AlertList'
+import { ProjectRow } from '@/features/projects/ProjectRow'
+import { matches, otherAlerts, projectStates } from '@/features/projects/projects'
+import { usePageTitle } from '@/hooks/usePageTitle'
+import { useResource } from '@/hooks/useResource'
 
 export function DashboardPage() {
-  const {
-    data: projectsResult,
-    isLoading: projectsLoading,
-    error: projectsError,
-  } = useQuery({
-    queryKey: ['projects'],
-    queryFn: () => projectService.listAll(),
-  })
+  usePageTitle('Projets')
+  const [params, setParams] = useSearchParams()
+  const projects = useResource(['projects'], () => projectService.listAll())
+  const alerts = useResource(['alerts'], () => alertsService.getAll(), 30_000)
 
-  const { data: alertsResult } = useQuery({
-    queryKey: ['alerts'],
-    queryFn: () => alertsService.getAll(),
-    refetchInterval: 30_000,
-  })
+  const search = params.get('q') ?? ''
+  const onlyAlerts = params.get('alertes') === '1'
+  const setFilter = (name: string, value: string): void =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value === '') next.delete(name)
+        else next.set(name, value)
+        return next
+      },
+      { replace: true },
+    )
 
-  const projects = projectsResult?.ok ? projectsResult.data : []
-  const alerts = alertsResult?.ok ? alertsResult.data : null
+  const states = projectStates(projects.data ?? [], alerts.data)
+  const visible = states.filter((state) => matches(state, search, onlyAlerts))
+  const others = projects.data && alerts.data ? otherAlerts(projects.data, alerts.data) : []
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2 className="h4 mb-0">Projets Compose</h2>
-        <span className="badge bg-primary fs-6">{projects.length} projet(s)</span>
-      </div>
+      <h1>Projets</h1>
+      <ReadState name="Alertes" resource={alerts} />
+      {(projects.error || !projects.data) && <ReadState name="Projets" resource={projects} />}
 
-      {alertsResult && alerts?.length !== 0 && (
-        <div className="mb-4">
-          <h3 className="h6 text-muted mb-2">Alertes</h3>
-          <AlertsPanel alerts={alerts} />
+      {projects.data?.length === 0 && !projects.error && (
+        <div className="notice">
+          <p>Aucun projet Docker Compose dans le dossier configuré (PROJECTS_PATH).</p>
         </div>
       )}
 
-      {projectsLoading && <LoadingSpinner />}
-      {projectsError && <ErrorAlert message="Impossible de charger les projets." />}
-      {projectsResult && !projectsResult.ok && <ErrorAlert message={projectsResult.error.message} />}
+      {states.length > 0 && (
+        <>
+          <div className="filters">
+            <label>
+              Rechercher un projet ou un service
+              <input type="search" value={search} onChange={(event) => setFilter('q', event.target.value)} />
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={onlyAlerts}
+                onChange={(event) => setFilter('alertes', event.target.checked ? '1' : '')}
+              />
+              Seulement avec une alerte
+            </label>
+          </div>
+          <p className="muted small" role="status">
+            {visible.length} projet{visible.length > 1 ? 's' : ''} sur {states.length}, le plus urgent en premier
+          </p>
+          <ul className="plain">
+            {visible.map((state) => (
+              <ProjectRow key={state.project.id} {...state} />
+            ))}
+          </ul>
+        </>
+      )}
 
-      <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-        {projects.map((project) => (
-          <div key={project.id} className="col">
-            <ProjectCard project={project} />
-          </div>
-        ))}
-        {!projectsLoading && projects.length === 0 && (
-          <div className="col-12">
-            <div className="alert alert-info">
-              Aucun projet Docker Compose trouvé dans le répertoire configuré.
-            </div>
-          </div>
-        )}
-      </div>
+      {others.length > 0 && (
+        <section>
+          <h2>Alertes d’autres projets Docker</h2>
+          <p className="muted small">Ces conteneurs tournent sur la machine, mais leur projet n’est pas dans le dossier configuré.</p>
+          <AlertList alerts={others} showProject />
+        </section>
+      )}
     </>
   )
 }

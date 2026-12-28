@@ -3,6 +3,9 @@ export const API_BASE_URL = (import.meta.env.VITE_API_URL as string | undefined)
 
 export const API_TIMEOUT = 10_000
 
+/** Docker measures containers one after the other and may wait for a stop: these calls take longer. */
+export const DOCKER_TIMEOUT = 60_000
+
 const V1 = '/api/v1' as const
 
 /** Routes de l'API backend (versionnées `/api/v1/`). */
