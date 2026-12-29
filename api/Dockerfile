@@ -29,6 +29,7 @@ FROM base AS builder
 # uv native: dependencies come from the committed uv.lock (UV-STANDARD). They go
 # into the system interpreter (UV_PROJECT_ENVIRONMENT) so the production stage
 # keeps copying site-packages; uv itself lives in /bin and is not copied there.
+
 COPY --from=ghcr.io/astral-sh/uv:0.13.15-python3.14-trixie-slim /usr/local/bin/uv /bin/uv
 
 ENV UV_PROJECT_ENVIRONMENT=/usr/local \
@@ -45,6 +46,7 @@ COPY pyproject.toml uv.lock ./
 
 # Dependencies only: the app/ package is copied by each stage that needs it.
 # --inexact keeps what the base interpreter already ships.
+
 RUN uv lock --check \
     && uv sync --locked --inexact --no-install-project
 
