@@ -1,110 +1,105 @@
-import { useParams, Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { MetricsTable } from '@/features/metrics/MetricsTable'
-import { AlertsPanel } from '@/features/alerts/AlertsPanel'
-import { LoadingSpinner, ErrorAlert } from '@/components/ui'
-import { projectService } from '@/api/docker/projectService'
-import { metricsService } from '@/api/docker/metricsService'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { alertsService } from '@/api/docker/alertsService'
+import { lifecycleService } from '@/api/docker/lifecycleService'
+import { metricsService } from '@/api/docker/metricsService'
+import { projectService } from '@/api/docker/projectService'
+import { explainError } from '@/api/http/ApiError'
+import { ReadState } from '@/components/ui'
 import { ROUTES } from '@/constants/routes'
+import { AlertList } from '@/features/alerts/AlertList'
+import { ConfirmDialog } from '@/features/services/ConfirmDialog'
+import { ServiceTable } from '@/features/services/ServiceTable'
+import { ACTION_LABEL, interrupts, serviceRows, type ServiceAction } from '@/features/services/services'
+import { usePageTitle } from '@/hooks/usePageTitle'
+import { useResource } from '@/hooks/useResource'
+
+interface Request {
+  readonly service: string
+  readonly action: ServiceAction
+}
 
 export function ProjectDetailPage() {
-  const { id } = useParams<{ id: string }>()
+  const { id = '' } = useParams<{ id: string }>()
+  const client = useQueryClient()
+  const project = useResource(['projects', id], () => projectService.getById(id))
+  const metrics = useResource(['metrics', id], () => metricsService.getProjectMetrics(id), 10_000)
+  const alerts = useResource(['alerts', id], () => alertsService.getForProject(id), 30_000)
+  const [asked, setAsked] = useState<Request | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<{ text: string; failed: boolean } | null>(null)
+  const report = useRef<HTMLDivElement>(null)
+  usePageTitle(project.data?.name ?? 'Projet')
 
-  const { data: projectResult, isLoading, error } = useQuery({
-    queryKey: ['projects', id],
-    queryFn: () => projectService.getById(id ?? ''),
-    enabled: Boolean(id),
-  })
+  const perform = async ({ service, action }: Request): Promise<void> => {
+    setAsked(null)
+    setBusy(service)
+    setOutcome(null)
+    const result = await lifecycleService.perform(id, service, action)
+    setBusy(null)
+    const what = `${ACTION_LABEL[action]} ${service}`
+    setOutcome(
+      result.ok
+        ? { text: `${what} : fait.`, failed: false }
+        : { text: `${what} : échec. ${explainError(result.error)}`, failed: true },
+    )
+    // The button that was used may be gone: keep the keyboard next to the result.
+    report.current?.focus()
+    await Promise.all(['metrics', 'alerts'].map((key) => client.invalidateQueries({ queryKey: [key] })))
+  }
 
-  const { data: metricsResult } = useQuery({
-    queryKey: ['metrics', id],
-    queryFn: () => metricsService.getProjectMetrics(id ?? ''),
-    enabled: Boolean(id),
-    refetchInterval: 10_000,
-  })
-
-  const { data: alertsResult } = useQuery({
-    queryKey: ['alerts', id],
-    queryFn: () => alertsService.getForProject(id ?? ''),
-    enabled: Boolean(id),
-    refetchInterval: 30_000,
-  })
-
-  const project = projectResult?.ok ? projectResult.data : null
-  const metrics = metricsResult?.ok ? metricsResult.data : null
-  const alerts = alertsResult?.ok ? alertsResult.data : null
+  const request = (service: string, action: ServiceAction): void => {
+    if (interrupts(action)) setAsked({ service, action })
+    else void perform({ service, action })
+  }
 
   return (
     <>
-      <Link to={ROUTES.HOME} className="btn btn-sm btn-outline-secondary mb-3">
-        ← Retour
-      </Link>
+      <p>
+        <Link to={ROUTES.HOME}>← Tous les projets</Link>
+      </p>
+      <h1>{project.data?.name ?? 'Projet'}</h1>
+      {(project.error || !project.data) && <ReadState name="Informations du projet" resource={project} />}
 
-      {isLoading && <LoadingSpinner />}
-      {error && <ErrorAlert message="Impossible de charger le projet." />}
-      {projectResult && !projectResult.ok && <ErrorAlert message={projectResult.error.message} />}
-
-      {project && (
+      {project.data && (
         <>
-          <div className="d-flex justify-content-between align-items-start mb-4">
-            <div>
-              <h2 className="h4 mb-1">{project.name}</h2>
-              <code className="text-muted small">{project.compose_file}</code>
-            </div>
-            <div className="d-flex gap-2">
-              <span className="badge bg-primary">{project.services.length} services</span>
-              <span className="badge bg-secondary">{project.networks.length} réseaux</span>
-            </div>
-          </div>
+          <p className="muted small">
+            <code>{project.data.compose_file}</code>
+            {project.data.networks.length > 0 && ` · réseaux : ${project.data.networks.join(', ')}`}
+          </p>
 
-          <div className="row g-4">
-            <div className="col-12">
-              <div className="card">
-                <div className="card-header"><strong>Services</strong></div>
-                <div className="card-body p-0">
-                  <div className="table-responsive">
-                    <table className="table table-sm mb-0">
-                      <thead className="table-light">
-                        <tr>
-                          <th>Nom</th><th>Image</th><th>Ports</th><th>Réseaux</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {project.services.map((svc) => (
-                          <tr key={svc.name}>
-                            <td><strong>{svc.name}</strong></td>
-                            <td><code className="small">{svc.image ?? '—'}</code></td>
-                            <td>{svc.ports.join(', ') || '—'}</td>
-                            <td>{svc.networks.join(', ') || '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <section>
+            <h2>Alertes</h2>
+            {alerts.data && alerts.data.length > 0 && <AlertList alerts={alerts.data} />}
+            {alerts.data?.length === 0 && !alerts.error && <p>Aucune alerte active.</p>}
+            <ReadState name="Alertes" resource={alerts} />
+          </section>
 
-            <div className="col-12">
-              <div className="card">
-                <div className="card-header"><strong>Métriques en temps réel</strong></div>
-                <div className="card-body">
-                  {metricsResult ? <MetricsTable metrics={metrics} /> : <LoadingSpinner />}
-                </div>
-              </div>
+          <section>
+            <h2>Services</h2>
+            <div role="status" ref={report} tabIndex={-1}>
+              {busy !== null && <p>Action en cours sur {busy}…</p>}
+              {outcome && <p className={outcome.failed ? 'failed' : ''}>{outcome.text}</p>}
             </div>
-
-            <div className="col-12">
-              <div className="card">
-                <div className="card-header"><strong>Alertes</strong></div>
-                <div className="card-body">
-                  {alertsResult ? <AlertsPanel alerts={alerts} /> : <LoadingSpinner />}
-                </div>
-              </div>
-            </div>
-          </div>
+            <ServiceTable rows={serviceRows(project.data, metrics.data)} busy={busy} onAction={request} />
+            <ReadState name="Mesures" resource={metrics} />
+          </section>
         </>
+      )}
+
+      {asked && (
+        <ConfirmDialog
+          title={`${ACTION_LABEL[asked.action]} ${asked.service} ?`}
+          detail={
+            asked.action === 'stop'
+              ? 'Le service sera coupé jusqu’à ce que tu le redémarres.'
+              : 'Le service sera coupé pendant le redémarrage.'
+          }
+          confirmLabel={ACTION_LABEL[asked.action]}
+          onConfirm={() => void perform(asked)}
+          onCancel={() => setAsked(null)}
+        />
       )}
     </>
   )

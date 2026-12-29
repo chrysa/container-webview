@@ -7,7 +7,8 @@ Couche d'accès aux données. Contient le client HTTP et les services d'appel AP
 ```
 api/
 ├── http/
-│   └── client.ts        # Client HTTP fetch natif avec Result<T>, gestion 401, LoadingStore
+│   ├── ApiError.ts      # Erreur avec code HTTP, et sa phrase pour la personne
+│   └── client.ts        # Client HTTP fetch natif avec Result<T>, délai maximal, gestion 401, LoadingStore
 └── docker/
     ├── authService.ts   # Login / logout / statut d'authentification
     ├── projectService.ts

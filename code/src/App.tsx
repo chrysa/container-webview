@@ -1,9 +1,9 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { GlobalLoader } from './components/loaders/GlobalLoader'
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import Layout from './components/layouts/Layout'
 import { ProtectedRoute } from './components/layouts/ProtectedRoute'
 import { PublicRoute } from './components/layouts/PublicRoute'
+import { Loading } from './components/ui'
 import { ROUTES } from './constants/routes'
 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
@@ -13,7 +13,7 @@ const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m
 export function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<GlobalLoader />}>
+      <Suspense fallback={<main><Loading what="de la page" /></main>}>
         <Routes>
           <Route element={<Layout />}>
             <Route
@@ -40,6 +40,7 @@ export function App() {
                 </PublicRoute>
               }
             />
+            <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
           </Route>
         </Routes>
       </Suspense>

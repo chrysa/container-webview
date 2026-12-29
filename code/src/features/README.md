@@ -6,18 +6,14 @@ Modules fonctionnels — composants React spécifiques à un domaine métier de 
 
 ```
 features/
-├── projects/
-│   └── ProjectCard.tsx    # Carte d'un projet Compose
-├── metrics/
-│   └── MetricsTable.tsx   # Tableau de métriques temps réel
-├── alerts/
-│   └── AlertsPanel.tsx    # Liste des alertes opérationnelles
-├── topology/              # (futur) Graphe de topologie des services
-└── lifecycle/             # (futur) Contrôles start/stop/restart
+├── projects/              # Liste des projets, du plus urgent au plus calme
+├── services/              # Tableau des services : état, mesures, actions et confirmation
+├── alerts/                # Alertes, triées par gravité et traduites
+└── topology/              # (futur) Graphe de topologie des services
 ```
 
 ## Conventions
 
 - Un dossier par domaine fonctionnel.
 - Les composants peuvent appeler les hooks React Query via `@/api/docker/`.
-- Ne pas importer entre features — passer par les pages si besoin de composition.
+- `alerts` peut être importé par les autres features ; sinon, composer dans les pages.
