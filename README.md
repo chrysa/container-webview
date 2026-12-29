@@ -155,14 +155,14 @@ Interactive documentation available at `http://localhost:8000/api/docs` (Swagger
 | `GET` | `/api/v1/projects` | Lists all detected Compose projects |
 | `GET` | `/api/v1/projects/{id}` | Project details |
 | `GET` | `/api/v1/projects/{id}/topology` | Project topology graph |
-| `GET` | `/api/v1/projects/{id}/metrics` | CPU/RAM/network metrics for all containers |
+| `GET` | `/api/v1/projects/{id}/metrics` | CPU/RAM/network metrics for all containers (`null` when not measured, `503` when Docker is unavailable) |
 | `POST` | `/api/v1/projects/{id}/services/{svc}/start` | Start a service |
 | `POST` | `/api/v1/projects/{id}/services/{svc}/stop` | Stop a service |
 | `POST` | `/api/v1/projects/{id}/services/{svc}/restart` | Restart a service |
 | `POST` | `/api/v1/projects/{id}/services/{svc}/pause` | Pause a service |
 | `POST` | `/api/v1/projects/{id}/services/{svc}/unpause` | Resume from pause |
-| `GET` | `/api/v1/alerts` | All active alerts |
-| `GET` | `/api/v1/alerts/project/{id}` | Alerts filtered by project |
+| `GET` | `/api/v1/alerts` | All active alerts (`503` when Docker is unavailable) |
+| `GET` | `/api/v1/alerts/project/{id}` | Alerts filtered by project (`503` when Docker is unavailable) |
 | `WS` | `/api/v1/projects/{id}/services/{svc}/logs` | Streaming logs (WebSocket) |
 
 ---

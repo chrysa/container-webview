@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from fastapi import Depends
 
 from app.constants import API_V1_PREFIX
+from app.constants import RESPONSES_DOCKER_UNAVAILABLE
 from app.models.hateoas import AlertLinks
 from app.models.hateoas import HateoasLink
 from app.security import security
@@ -23,13 +24,13 @@ def _add_alert_links(alert: Alert) -> Alert:
     return alert
 
 
-@router.get("", response_model=list[Alert])
+@router.get("", response_model=list[Alert], responses=RESPONSES_DOCKER_UNAVAILABLE)
 def get_alerts(_: Annotated[dict, Depends(security.get_current_user)]) -> list[Alert]:
     """Return all operational alerts across every running container."""
     return [_add_alert_links(a) for a in alerts_service.get_all()]
 
 
-@router.get("/project/{project_id}", response_model=list[Alert])
+@router.get("/project/{project_id}", response_model=list[Alert], responses=RESPONSES_DOCKER_UNAVAILABLE)
 def get_project_alerts(
     project_id: str,
     _: Annotated[dict, Depends(security.get_current_user)],

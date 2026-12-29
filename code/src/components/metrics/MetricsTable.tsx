@@ -29,11 +29,11 @@ export function MetricsTable({ metrics }: { metrics: ServiceMetrics[] }) {
                   {m.status}
                 </span>
               </td>
-              <td>{m.cpu_percent.toFixed(1)}%</td>
-              <td>{m.mem_usage_mb.toFixed(0)} / {m.mem_limit_mb.toFixed(0)}</td>
-              <td>{m.mem_percent.toFixed(1)}%</td>
-              <td>{m.net_rx_mb.toFixed(2)} Mo</td>
-              <td>{m.net_tx_mb.toFixed(2)} Mo</td>
+              <td>{m.cpu_percent?.toFixed(1) ?? '—'}%</td>
+              <td>{m.mem_usage_mb?.toFixed(0) ?? '—'} / {m.mem_limit_mb?.toFixed(0) ?? '—'}</td>
+              <td>{m.mem_percent?.toFixed(1) ?? '—'}%</td>
+              <td>{m.net_rx_mb?.toFixed(2) ?? '—'} Mo</td>
+              <td>{m.net_tx_mb?.toFixed(2) ?? '—'} Mo</td>
             </tr>
           ))}
         </tbody>

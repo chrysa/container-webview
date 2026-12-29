@@ -32,8 +32,8 @@ export function ProjectDetailPage() {
   })
 
   const project = projectResult?.ok ? projectResult.data : null
-  const metrics = metricsResult?.ok ? metricsResult.data : []
-  const alerts = alertsResult?.ok ? alertsResult.data : []
+  const metrics = metricsResult?.ok ? metricsResult.data : null
+  const alerts = alertsResult?.ok ? alertsResult.data : null
 
   return (
     <>
@@ -90,7 +90,7 @@ export function ProjectDetailPage() {
               <div className="card">
                 <div className="card-header"><strong>Métriques en temps réel</strong></div>
                 <div className="card-body">
-                  <MetricsTable metrics={metrics} />
+                  {metricsResult ? <MetricsTable metrics={metrics} /> : <LoadingSpinner />}
                 </div>
               </div>
             </div>
@@ -99,7 +99,7 @@ export function ProjectDetailPage() {
               <div className="card">
                 <div className="card-header"><strong>Alertes</strong></div>
                 <div className="card-body">
-                  <AlertsPanel alerts={alerts} />
+                  {alertsResult ? <AlertsPanel alerts={alerts} /> : <LoadingSpinner />}
                 </div>
               </div>
             </div>

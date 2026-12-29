@@ -1,6 +1,7 @@
 import docker.errors
 import pytest
 
+from app.services.docker_client import DockerUnavailableError
 from app.services.metrics_service import MetricsService
 
 
@@ -32,15 +33,29 @@ class TestMetricsService:
     class TestCalcCpuPercent:
         """Tests for _calc_cpu_percent()."""
 
-        def test_returns_zero_when_system_delta_is_zero(self):
-            """Return 0.0 when system CPU delta is zero (avoids division by zero).
+        def test_returns_none_when_system_delta_is_zero(self):
+            """Return None when system CPU delta is zero: usage cannot be measured.
 
             Given: CPU stats where system_cpu_usage did not change
             When: Calling _calc_cpu_percent()
-            Then: Should return 0.0
+            Then: Should return None
             """
             stats = {
                 "cpu_stats": {"cpu_usage": {"total_usage": 100}, "system_cpu_usage": 1000, "online_cpus": 2},
+                "precpu_stats": {"cpu_usage": {"total_usage": 50}, "system_cpu_usage": 1000},
+            }
+            result = MetricsService._calc_cpu_percent(stats)
+            assert result is None, f"Expected None but got {result=}"
+
+        def test_keeps_a_measured_zero(self):
+            """Return 0.0 for a container that was idle between the two samples.
+
+            Given: CPU stats where the system advanced but the container did not
+            When: Calling _calc_cpu_percent()
+            Then: Should return 0.0, not None
+            """
+            stats = {
+                "cpu_stats": {"cpu_usage": {"total_usage": 50}, "system_cpu_usage": 2000, "online_cpus": 2},
                 "precpu_stats": {"cpu_usage": {"total_usage": 50}, "system_cpu_usage": 1000},
             }
             result = MetricsService._calc_cpu_percent(stats)
@@ -68,15 +83,15 @@ class TestMetricsService:
             assert result > 0.0, f"Expected positive CPU percent but got {result=}"
             assert result <= 200.0, f"CPU percent should be ≤ 200% (2 CPUs) but got {result=}"
 
-        def test_returns_zero_with_empty_stats(self):
-            """Return 0.0 when stats dict is empty.
+        def test_returns_none_with_empty_stats(self):
+            """Return None when stats dict is empty.
 
             Given: An empty stats dictionary
             When: Calling _calc_cpu_percent()
-            Then: Should return 0.0 without raising
+            Then: Should return None without raising
             """
             result = MetricsService._calc_cpu_percent({})
-            assert result == 0.0, f"Expected 0.0 but got {result=}"
+            assert result is None, f"Expected None but got {result=}"
 
     class TestParseStats:
         """Tests for _parse_stats()."""
@@ -166,18 +181,19 @@ class TestMetricsService:
 
             assert len(result) == 2, f"Expected 2 metrics but got {len(result)=}"
 
-        def test_returns_zeroed_metrics_on_api_error(self, mocker):
-            """Return zeroed-out metrics when Docker stats API raises APIError.
+        @pytest.mark.parametrize("stats_error", [docker.errors.APIError("stats failed"), ConnectionError("lost")])
+        def test_returns_null_metrics_when_stats_fail(self, mocker, stats_error):
+            """Return null measurements when the stats of a container cannot be read.
 
-            Given: A container that raises docker.errors.APIError on stats()
+            Given: A container whose stats() raises
             When: Calling get_project_metrics()
-            Then: Should return zeroed ServiceMetrics instead of raising
+            Then: Should list the container with null measurements instead of zeros
             """
             container = mocker.MagicMock()
             container.short_id = "abc"
             container.status = "running"
             container.labels = {"com.docker.compose.service": "web"}
-            container.stats.side_effect = docker.errors.APIError("stats failed")
+            container.stats.side_effect = stats_error
 
             mocker.patch(
                 "app.services.metrics_service.docker_client.get_all_containers_for_project",
@@ -188,5 +204,48 @@ class TestMetricsService:
             result = service.get_project_metrics("myproject")
 
             assert len(result) == 1, f"Expected 1 result but got {len(result)=}"
-            assert result[0].cpu_percent == 0.0, f"Expected 0.0 cpu but got {result[0].cpu_percent=}"
-            assert result[0].mem_usage_mb == 0.0, f"Expected 0.0 mem but got {result[0].mem_usage_mb=}"
+            assert result[0].service == "web", f"Expected 'web' but got {result[0].service=}"
+            measurements = result[0].model_dump(exclude={"service", "container_id", "status", "links"})
+            assert set(measurements.values()) == {None}, f"Expected only null values but got {measurements=}"
+
+        def test_returns_null_metrics_for_stopped_container(self, mocker):
+            """Return null measurements for a stopped container.
+
+            Given: An exited container, for which Docker answers stats without any measurement
+            When: Calling get_project_metrics()
+            Then: Should return null CPU and memory, not zeros
+            """
+            container = mocker.MagicMock()
+            container.short_id = "abc"
+            container.status = "exited"
+            container.labels = {"com.docker.compose.service": "web"}
+            container.stats.return_value = {
+                "cpu_stats": {"cpu_usage": {"total_usage": 0}},
+                "precpu_stats": {"cpu_usage": {"total_usage": 0}},
+                "memory_stats": {},
+                "blkio_stats": {"io_service_bytes_recursive": None},
+            }
+            mocker.patch(
+                "app.services.metrics_service.docker_client.get_all_containers_for_project",
+                return_value=[container],
+            )
+
+            result = MetricsService().get_project_metrics("myproject")
+
+            measurements = result[0].model_dump(exclude={"service", "container_id", "status", "links"})
+            assert set(measurements.values()) == {None}, f"Expected only null values but got {measurements=}"
+
+        def test_raises_when_docker_is_unavailable(self, mocker):
+            """Raise DockerUnavailableError when Docker cannot be reached.
+
+            Given: Docker daemon is not reachable
+            When: Calling get_project_metrics()
+            Then: Should raise DockerUnavailableError
+            """
+            mocker.patch(
+                "app.services.metrics_service.docker_client.client",
+                side_effect=docker.errors.DockerException("Docker down"),
+            )
+
+            with pytest.raises(DockerUnavailableError):
+                MetricsService().get_project_metrics("myproject")

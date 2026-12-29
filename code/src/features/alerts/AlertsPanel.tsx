@@ -6,7 +6,11 @@ const LEVEL_CLASS: Record<string, string> = {
   critical: 'alert-danger',
 }
 
-export function AlertsPanel({ alerts }: { readonly alerts: Alert[] }) {
+/** `alerts` à `null` : l'état n'a pas pu être lu, ce qui ne veut pas dire « aucune alerte ». */
+export function AlertsPanel({ alerts }: { readonly alerts: Alert[] | null }) {
+  if (alerts === null) {
+    return <div className="alert alert-warning mb-0">Alertes indisponibles.</div>
+  }
   if (alerts.length === 0) {
     return <div className="alert alert-success mb-0">✅ Aucune alerte active.</div>
   }

@@ -22,7 +22,7 @@ export function DashboardPage() {
   })
 
   const projects = projectsResult?.ok ? projectsResult.data : []
-  const alerts = alertsResult?.ok ? alertsResult.data : []
+  const alerts = alertsResult?.ok ? alertsResult.data : null
 
   return (
     <>
@@ -31,7 +31,7 @@ export function DashboardPage() {
         <span className="badge bg-primary fs-6">{projects.length} projet(s)</span>
       </div>
 
-      {alerts.length > 0 && (
+      {alertsResult && alerts?.length !== 0 && (
         <div className="mb-4">
           <h3 className="h6 text-muted mb-2">Alertes</h3>
           <AlertsPanel alerts={alerts} />

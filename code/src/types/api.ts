@@ -36,18 +36,19 @@ export interface ProjectModel extends WithLinks {
   networks: string[]
 }
 
+/** `null` : mesure non fournie par Docker ; `0` est toujours un zéro mesuré. */
 export interface ServiceMetrics extends WithLinks {
   service: string
   container_id: string
   status: string
-  cpu_percent: number
-  mem_usage_mb: number
-  mem_limit_mb: number
-  mem_percent: number
-  net_rx_mb: number
-  net_tx_mb: number
-  block_read_mb: number
-  block_write_mb: number
+  cpu_percent: number | null
+  mem_usage_mb: number | null
+  mem_limit_mb: number | null
+  mem_percent: number | null
+  net_rx_mb: number | null
+  net_tx_mb: number | null
+  block_read_mb: number | null
+  block_write_mb: number | null
 }
 
 export interface Alert extends WithLinks {

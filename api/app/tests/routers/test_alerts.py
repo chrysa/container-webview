@@ -1,3 +1,6 @@
+import docker.errors
+import pytest
+
 from app.services.alerts_service import Alert
 from app.services.alerts_service import AlertLevel
 
@@ -83,3 +86,24 @@ class TestAlertsRouter:
             body = response.json()
             assert len(body) == 1, f"Expected 1 alert but got {len(body)=}"
             assert body[0]["project"] == "my-project", f"Expected 'my-project' but got {body[0]['project']=}"
+
+    class TestDockerUnavailable:
+        """Tests for both endpoints when Docker cannot be reached."""
+
+        @pytest.mark.parametrize("path", ["/api/v1/alerts", "/api/v1/alerts/project/my-project"])
+        async def test_returns_503_when_docker_is_unavailable(self, api_client, auth_headers, mocker, path):
+            """Return 503 instead of an empty list.
+
+            Given: Docker daemon is not reachable
+            When: GET the alerts with valid auth
+            Then: Should return 503 with an explicit detail
+            """
+            mocker.patch(
+                "app.services.alerts_service.docker_client.client",
+                side_effect=docker.errors.DockerException("Docker down"),
+            )
+            async with api_client() as client:
+                response = await client.get(path, headers=auth_headers())
+
+            assert response.status_code == 503, f"Expected 503 but got {response.status_code=}"
+            assert response.json() == {"detail": "Docker is unavailable"}, f"Unexpected body {response.json()=}"
