@@ -44,11 +44,13 @@ jobs:
 
             - name: Summary
               run: |
-                  echo "## Version" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Key | Value |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "|-----|-------|" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| SemVer | \`${{ steps.gitversion.outputs.semVer }}\` |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Branch | \`${{ github.ref_name }}\` |" >> "$GITHUB_STEP_SUMMARY"
+                  {
+                      echo "## Version"
+                      echo "| Key | Value |"
+                      echo "|-----|-------|"
+                      echo "| SemVer | \`${{ steps.gitversion.outputs.semVer }}\` |"
+                      echo "| Branch | \`${{ github.ref_name }}\` |"
+                  } >> "$GITHUB_STEP_SUMMARY"
 
     # ── 2. Pre-commit ──────────────────────────────────────────────────────
     pre-commit:
@@ -257,14 +259,16 @@ jobs:
         steps:
             - name: Summary
               run: |
-                  echo "## CI Summary" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Job | Status |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "|-----|--------|" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Version | ${{ needs.version.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Pre-commit | ${{ needs.pre-commit.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Backend Lint | ${{ needs.backend-lint.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Frontend Lint | ${{ needs.frontend-lint.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Docker Build | ${{ needs.docker-build.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| SonarCloud | ${{ needs.sonar.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "" >> "$GITHUB_STEP_SUMMARY"
+                  {
+                      echo "## CI Summary"
+                      echo "| Job | Status |"
+                      echo "|-----|--------|"
+                      echo "| Version | ${{ needs.version.result }} |"
+                      echo "| Pre-commit | ${{ needs.pre-commit.result }} |"
+                      echo "| Backend Lint | ${{ needs.backend-lint.result }} |"
+                      echo "| Backend Tests | ${{ needs.backend-tests.result }} |"
+                      echo "| Frontend Lint | ${{ needs.frontend-lint.result }} |"
+                      echo "| Docker Build | ${{ needs.docker-build.result }} |"
+                      echo "| SonarCloud | ${{ needs.sonar.result }} |"
+                      echo ""
+                  } >> "$GITHUB_STEP_SUMMARY"
