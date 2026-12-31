@@ -21,6 +21,7 @@ Configurations:
     - '**/config/**'
     - '**/.eslintrc*'
     - '**/eslint.config.*'
+    - '**/eslint.config.*'
     - '**/vite.config.*'
     - '**/vitest.config.*'
     - '**/ruff.toml'

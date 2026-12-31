@@ -168,7 +168,14 @@ warn_redundant_casts = true
 disallow_untyped_defs = true
 disallow_untyped_calls = false
 no_implicit_optional = true
+# app/ has no __init__.py: without this, app.models is also seen as models.
+explicit_package_bases = true
 cache_dir = ".mypy_cache/"
+
+# The api/docker/ folder shadows the untyped docker SDK in mypy's module lookup.
+[[tool.mypy.overrides]]
+module = ["docker", "docker.*"]
+follow_imports = "skip"
 
 [[tool.mypy.overrides]]
 module = ["tests.*", "app.tests.*"]
