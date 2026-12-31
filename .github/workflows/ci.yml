@@ -44,11 +44,13 @@ jobs:
 
             - name: Summary
               run: |
-                  echo "## Version" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Key | Value |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "|-----|-------|" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| SemVer | \`${{ steps.gitversion.outputs.semVer }}\` |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Branch | \`${{ github.ref_name }}\` |" >> "$GITHUB_STEP_SUMMARY"
+                  {
+                      echo "## Version"
+                      echo "| Key | Value |"
+                      echo "|-----|-------|"
+                      echo "| SemVer | \`${{ steps.gitversion.outputs.semVer }}\` |"
+                      echo "| Branch | \`${{ github.ref_name }}\` |"
+                  } >> "$GITHUB_STEP_SUMMARY"
 
     # ── 2. Pre-commit ──────────────────────────────────────────────────────
     pre-commit:
@@ -89,35 +91,28 @@ jobs:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-            - name: Setup Python
-              uses: chrysa/github-actions/python-setup@v1.11.1
+            - name: Setup uv
+              uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
               with:
+                  version: '0.13.15'
                   python-version: '3.12'
 
             - name: Install system deps for python-ldap
               run: sudo apt-get update && sudo apt-get install -y libldap2-dev libsasl2-dev
 
-            - name: Install project
-              uses: chrysa/github-actions/install-project@v1.11.1
-              with:
-                  extras: 'dev'
-                  working-directory: api
+            - name: Install project (locked)
+              working-directory: api
+              run: |
+                  uv lock --check
+                  uv sync --locked --extra dev
 
             - name: Ruff check
-              uses: chrysa/github-actions/ruff-check@v1.11.1
-              with:
-                  python-version: '3.12'
-                  latest-python: '3.12'
-                  config: api/pyproject.toml
-                  sources: api/app
+              working-directory: api
+              run: uv run --locked --no-sync ruff check app
 
             - name: Mypy check
-              uses: chrysa/github-actions/mypy-check@v1.11.1
-              with:
-                  python-version: '3.12'
-                  latest-python: '3.12'
-                  config-file: api/pyproject.toml
-                  sources: api/app
+              working-directory: api
+              run: uv run --locked --no-sync mypy app
 
     # ── 4. Backend — tests ─────────────────────────────────────────────────
     backend-tests:
@@ -163,7 +158,7 @@ jobs:
 
             - name: Publish test results to PR
               if: always()
-              uses: EnricoMi/publish-unit-test-result-action@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d  # v2
+              uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f  # v2
               with:
                   files: reports/junit.xml
                   comment_title: Test Results
@@ -264,14 +259,16 @@ jobs:
         steps:
             - name: Summary
               run: |
-                  echo "## CI Summary" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Job | Status |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "|-----|--------|" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Version | ${{ needs.version.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Pre-commit | ${{ needs.pre-commit.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Backend Lint | ${{ needs.backend-lint.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Frontend Lint | ${{ needs.frontend-lint.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| Docker Build | ${{ needs.docker-build.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "| SonarCloud | ${{ needs.sonar.result }} |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "" >> "$GITHUB_STEP_SUMMARY"
+                  {
+                      echo "## CI Summary"
+                      echo "| Job | Status |"
+                      echo "|-----|--------|"
+                      echo "| Version | ${{ needs.version.result }} |"
+                      echo "| Pre-commit | ${{ needs.pre-commit.result }} |"
+                      echo "| Backend Lint | ${{ needs.backend-lint.result }} |"
+                      echo "| Backend Tests | ${{ needs.backend-tests.result }} |"
+                      echo "| Frontend Lint | ${{ needs.frontend-lint.result }} |"
+                      echo "| Docker Build | ${{ needs.docker-build.result }} |"
+                      echo "| SonarCloud | ${{ needs.sonar.result }} |"
+                      echo ""
+                  } >> "$GITHUB_STEP_SUMMARY"

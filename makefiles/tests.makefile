@@ -28,3 +28,6 @@ api-typecheck: ## run mypy type checking on backend code
 	@docker compose run --rm api python -m mypy app/
 
 api-quality: api-lint api-format api-typecheck api-tests ## run full quality checks (lint + format + type + tests)
+
+lock-check: ## check api/uv.lock is up to date with api/pyproject.toml
+	@cd api && uv lock --check
