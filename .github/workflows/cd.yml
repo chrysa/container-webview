@@ -33,7 +33,7 @@ jobs:
 
             - name: GitVersion
               id: gitversion
-              uses: chrysa/github-actions/gitversion@v1.11.1
+              uses: chrysa/github-actions/gitversion@v1.12.0
 
             - name: Docker metadata
               id: meta
